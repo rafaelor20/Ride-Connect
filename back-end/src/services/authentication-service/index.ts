@@ -73,12 +73,13 @@ async function forgotPassword(email: string): Promise<string> {
   await userRepository.update(user.id, { token });
 
   if (process.env.NODE_ENV !== 'test') {
-    const resetPasswordUrl = `${process.env.FRONTEND_URL}/reset-password?token=${token}`;
+    const frontendUrl = (process.env.FRONTEND_URL || 'http://localhost:8080').replace(/\/$/, '');
+    const resetPasswordUrl = `${frontendUrl}/reset-password?token=${token}`;
 
     await emailService.sendEmail(
       user.email,
       'Password Reset',
-      `Click here to reset your password: <a href="${resetPasswordUrl}">${resetPasswordUrl}</a>`,
+      `Click here to reset your password: <a href="${resetPasswordUrl}">${resetPasswordUrl}</a> (Token: ${token})`,
     );
   }
 

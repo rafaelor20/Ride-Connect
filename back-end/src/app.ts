@@ -14,6 +14,7 @@ import { usersRouter, authenticationRouter, rideRouter } from '@/routers';
 
 const app = express();
 app
+  .get('/docs.json', (_req: express.Request, res: express.Response) => res.json(swaggerSpecs))
   .use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpecs))
   .use(cors())
   .use(express.json())

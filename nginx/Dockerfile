@@ -6,7 +6,7 @@ FROM node:20-alpine AS frontend-builder
 WORKDIR /app
 
 COPY front-end/package*.json ./
-RUN npm install
+RUN npm ci
 
 COPY front-end/ ./
 RUN npm run build

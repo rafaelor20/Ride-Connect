@@ -12,8 +12,8 @@ WORKDIR /usr/src
 COPY package*.json ./
 COPY prisma ./prisma/
 
-# Instala todas as dependencias (incluindo devDependencies necessarias para build)
-RUN npm install
+# Instala todas as dependencias de forma deterministica (incluindo devDependencies para build)
+RUN npm ci
 
 # Gera o cliente Prisma com os binarios configurados
 RUN npx prisma generate

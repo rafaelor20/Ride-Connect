@@ -1,3 +1,4 @@
+import path from 'path';
 import swaggerJsdoc from 'swagger-jsdoc';
 
 const options: swaggerJsdoc.Options = {
@@ -10,8 +11,12 @@ const options: swaggerJsdoc.Options = {
     },
     servers: [
       {
+        url: '/api',
+        description: 'Docker / Nginx reverse proxy (default)',
+      },
+      {
         url: 'http://localhost:5000',
-        description: 'Development server',
+        description: 'Local development server',
       },
     ],
     tags: [
@@ -43,8 +48,8 @@ const options: swaggerJsdoc.Options = {
       },
     ],
   },
-  // Path to the files containing OpenAPI annotations
-  apis: ['./src/routers/*.ts'],
+  // Works both in TypeScript dev (src/routers/*.ts) and compiled Docker builds (dist/routers/*.js)
+  apis: [path.resolve(__dirname, '../routers/*.ts'), path.resolve(__dirname, '../routers/*.js')],
 };
 
 export const swaggerSpecs = swaggerJsdoc(options);
