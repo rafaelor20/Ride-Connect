@@ -5,9 +5,11 @@
   "main": "dist/index.js",
   "scripts": {
     "prebuild": "rm -rf dist",
-    "build": "CI=false && ttsc -p tsconfig.build.json",
+    "build:seed": "tsc prisma/seed.ts --outDir dist/prisma --module commonjs --target es2020 --esModuleInterop --skipLibCheck",
+    "build": "CI=false && ttsc -p tsconfig.build.json && npm run build:seed",
     "start": "node dist/server.js",
     "seed": "ts-node prisma/seed.ts",
+    "seed:prod": "node dist/prisma/seed.js",
     "lint": "eslint .",
     "lint:staged": "lint-staged",
     "migration:generate": "npx prisma migrate dev",

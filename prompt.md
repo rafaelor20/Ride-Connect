@@ -26,8 +26,8 @@ Ao final de todas as tasks, a aplicação deve subir completa em `http://localho
 
 ## Checklist de Progresso
 
-- [ ] **Task 1:** Corrigir `DATABASE_URL` nos arquivos `.env.*` do back-end
-- [ ] **Task 2:** Tornar `prisma/seed.ts` idempotente e automatizar o seed na inicialização
+- [desisti desta task] **Task 1:** Corrigir `DATABASE_URL` nos arquivos `.env.*` do back-end
+- [x] **Task 2:** Tornar `prisma/seed.ts` idempotente e automatizar o seed na inicialização
 - [ ] **Task 3:** Implementar modo Demo / Fallback gratuito para cálculo de rotas sem `GOOGLE_API_KEY`
 - [ ] **Task 4:** Simplificar variáveis de ambiente para "zero-config" no Docker e `/api` relativo no front-end
 - [ ] **Task 5:** Simplificar arquitetura Docker Compose (fundir front-end no Nginx + `healthcheck` no back-end)
@@ -63,7 +63,7 @@ Ao final de todas as tasks, a aplicação deve subir completa em `http://localho
 
 ---
 
-### [ ] Task 2: Tornar `prisma/seed.ts` idempotente e automatizar o seed na inicialização
+### [x] Task 2: Tornar `prisma/seed.ts` idempotente e automatizar o seed na inicialização
 
 **Problema atual:**
 - O comando principal do README (`docker compose up -d --build`) roda apenas `npx prisma migrate deploy && npm run start` (em `back-end/Dockerfile`), deixando o banco sem o usuário de teste (`user@test.com`) e sem motoristas na tabela `Driver`.

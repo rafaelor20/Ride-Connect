@@ -7,6 +7,16 @@ const prisma = new PrismaClient();
 const JWT_SECRET = process.env.JWT_SECRET;
 
 async function main() {
+  const [existingMainUser, existingDriversCount] = await Promise.all([
+    prisma.customer.findUnique({ where: { email: 'user@test.com' } }),
+    prisma.driver.count(),
+  ]);
+
+  if (existingMainUser || existingDriversCount > 0) {
+    console.log('Database already seeded. Skipping seed.');
+    return;
+  }
+
   // Hash passwords
   const mainHashedPassword = await bcrypt.hash('qwerasdf', 12);
   const hashedPassword1 = await bcrypt.hash('user1Password123', 12);
@@ -501,6 +511,8 @@ async function main() {
       comment: 'Good ride, but a little slow.',
     },
   });
+
+  console.log('Database seeded successfully!');
 }
 
 main()

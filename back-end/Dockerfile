@@ -46,4 +46,4 @@ COPY --from=builder /usr/src/dist ./dist
 
 EXPOSE 5000
 
-CMD ["sh", "-c", "npx prisma migrate deploy && npm run start"]
+CMD ["sh", "-c", "npx prisma migrate deploy && npm run seed:prod && npm run start"]
