@@ -30,7 +30,7 @@ Ao final de todas as tasks, a aplicação deve subir completa em `http://localho
 - [x] **Task 2:** Tornar `prisma/seed.ts` idempotente e automatizar o seed na inicialização
 - [x] **Task 3:** Implementar modo Demo / Fallback gratuito para cálculo de rotas sem `GOOGLE_API_KEY`
 - [x] **Task 4:** Simplificar variáveis de ambiente para "zero-config" no Docker e `/api` relativo no front-end
-- [ ] **Task 5:** Simplificar arquitetura Docker Compose (fundir front-end no Nginx + `healthcheck` no back-end)
+- [x] **Task 5:** Simplificar arquitetura Docker Compose (fundir front-end no Nginx + `healthcheck` no back-end)
 - [ ] **Task 6:** Versionar `package-lock.json` e usar `npm ci` nos Dockerfiles
 - [ ] **Task 7:** Corrigir Swagger (`/docs`) no Docker e facilitar "Esqueci minha senha" sem SMTP em dev
 - [ ] **Task 8:** Atualizar documentação (`README.md`, `front-end/README.md`, `.nvmrc`) e limpar arquivos legados
@@ -136,7 +136,7 @@ Ao final de todas as tasks, a aplicação deve subir completa em `http://localho
 
 ---
 
-### [ ] Task 5: Simplificar arquitetura Docker Compose (fundir front-end no Nginx + `healthcheck` no back-end)
+### [x] Task 5: Simplificar arquitetura Docker Compose (fundir front-end no Nginx + `healthcheck` no back-end)
 
 **Problema atual:**
 - O serviço `react` em `docker-compose.yml` apenas copia arquivos para o volume `react-volume` e encerra (`Exited (0)`), confundindo quem roda `docker compose ps` e podendo gerar race condition com o Nginx.

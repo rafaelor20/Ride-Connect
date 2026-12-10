@@ -49,28 +49,30 @@ services:
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-}
       MAIL_CONTACTUS: ${MAIL_CONTACTUS:-}
-
-  react:
-    container_name: ride_connect_react
-    build:
-      context: ./front-end
-      target: runner
-    volumes:
-      - react-volume:/var/www/html
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:5000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
 
   nginx:
     container_name: ride_connect_nginx
-    build: ./nginx
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
     restart: always
     ports:
       - ${APP_PORT:-8080}:80
-    volumes:
-      - react-volume:/var/www/html
     depends_on:
-      - postgres
-      - node
-      - react
+      node:
+        condition: service_healthy
 
 volumes:
   postgres-volume:
-  react-volume:
