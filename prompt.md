@@ -34,7 +34,7 @@ Ao final de todas as tasks, a aplicação deve subir completa em `http://localho
 - [x] **Task 6:** Versionar `package-lock.json` e usar `npm ci` nos Dockerfiles
 - [x] **Task 7:** Corrigir Swagger (`/docs`) no Docker e facilitar "Esqueci minha senha" sem SMTP em dev
 - [x] **Task 8:** Atualizar documentação (`README.md`, `front-end/README.md`, `.nvmrc`) e limpar arquivos legados
-- [ ] **Task 9:** Validação final ponta a ponta simulando um clone limpo
+- [x] **Task 9:** Validação final ponta a ponta simulando um clone limpo
 
 ---
 
@@ -227,7 +227,7 @@ Ao final de todas as tasks, a aplicação deve subir completa em `http://localho
 
 ---
 
-### [ ] Task 9: Validação final ponta a ponta simulando um clone limpo
+### [x] Task 9: Validação final ponta a ponta simulando um clone limpo
 
 **Objetivo:**
 Confirmar que uma pessoa que nunca viu o projeto consegue rodar tudo de primeira seguindo apenas o `README.md`.
