@@ -1,29 +1,81 @@
-name: Node.js Tests on Pull Request
+name: CI - Tests and Build
 
-on: [pull_request]
+on:
+  pull_request:
+    branches: [main]
 
 jobs:
-  PullRequest-GitHub:
+  backend-tests:
+    name: Back-end Tests & Build
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: root
+          POSTGRES_DB: ride-connect-test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ride-connect-test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: back-end/package-lock.json
+
+      - name: Install back-end dependencies
+        working-directory: back-end
+        run: npm ci
+
+      - name: Generate Prisma Client & run migrations
+        working-directory: back-end
+        env:
+          DATABASE_URL: postgresql://postgres:root@localhost:5433/ride-connect-test?schema=public
+        run: |
+          npx prisma generate
+          npx prisma migrate deploy
+
+      - name: Run back-end tests
+        working-directory: back-end
+        env:
+          DATABASE_URL: postgresql://postgres:root@localhost:5433/ride-connect-test?schema=public
+        run: npm test
+
+      - name: Build back-end
+        working-directory: back-end
+        run: npm run build
+
+  frontend-build:
+    name: Front-end Build
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Repository Code
-        uses: actions/checkout@v3 # Fetches the code of the repository
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Set Up Environment Variables
-        uses: SpicyPizza/create-envfile@v1.3 # Generates a .env file for environment variables
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          envkey_PORT: "5000"
-          envkey_POSTGRES_HOST: db
-          envkey_POSTGRES_USER: "postgres"
-          envkey_POSTGRES_PASSWORD: "root"
-          envkey_POSTGRES_DB: "coin_manager"
-          envkey_POSTGRES_PORT: "5432"
-          envkey_DATABASE_URL: "postgresql://postgres:root@db:5432/coin_manager?schema=public"
-          file_name: .env
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: front-end/package-lock.json
 
-      - name: Run Tests with Docker Compose
-        run: |
-          docker-compose -f docker-compose-test.yml run node_app \
-            npm run migration:run \
-            npm run test
+      - name: Install front-end dependencies
+        working-directory: front-end
+        run: npm ci
+
+      - name: Build front-end
+        working-directory: front-end
+        run: npm run build

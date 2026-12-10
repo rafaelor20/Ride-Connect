@@ -33,7 +33,7 @@ Ao final de todas as tasks, a aplicação deve subir completa em `http://localho
 - [x] **Task 5:** Simplificar arquitetura Docker Compose (fundir front-end no Nginx + `healthcheck` no back-end)
 - [x] **Task 6:** Versionar `package-lock.json` e usar `npm ci` nos Dockerfiles
 - [x] **Task 7:** Corrigir Swagger (`/docs`) no Docker e facilitar "Esqueci minha senha" sem SMTP em dev
-- [ ] **Task 8:** Atualizar documentação (`README.md`, `front-end/README.md`, `.nvmrc`) e limpar arquivos legados
+- [x] **Task 8:** Atualizar documentação (`README.md`, `front-end/README.md`, `.nvmrc`) e limpar arquivos legados
 - [ ] **Task 9:** Validação final ponta a ponta simulando um clone limpo
 
 ---
@@ -202,7 +202,7 @@ Ao final de todas as tasks, a aplicação deve subir completa em `http://localho
 
 ---
 
-### [ ] Task 8: Atualizar documentação (`README.md`, `front-end/README.md`, `.nvmrc`) e limpar arquivos legados
+### [x] Task 8: Atualizar documentação (`README.md`, `front-end/README.md`, `.nvmrc`) e limpar arquivos legados
 
 **Problema atual:**
 - O `README.md` ainda pede vários passos manuais, lista a API errada do Google Cloud, não documenta o Swagger, não documenta o modo de desenvolvimento local (sem Docker completo) e não indica a versão do Node.
