@@ -23,9 +23,22 @@ jest.mock('@googlemaps/google-maps-services-js', () => {
   };
 });
 
+const originalGoogleApiKey = process.env.GOOGLE_API_KEY;
+const originalDemoMode = process.env.DEMO_MODE;
+const originalMapsProvider = process.env.MAPS_PROVIDER;
+
 beforeEach(() => {
   geocodeMock.mockReset();
   distanceMatrixMock.mockReset();
+  process.env.GOOGLE_API_KEY = 'test_valid_google_api_key';
+  delete process.env.DEMO_MODE;
+  delete process.env.MAPS_PROVIDER;
+});
+
+afterAll(() => {
+  process.env.GOOGLE_API_KEY = originalGoogleApiKey;
+  process.env.DEMO_MODE = originalDemoMode;
+  process.env.MAPS_PROVIDER = originalMapsProvider;
 });
 
 const server = supertest(app);
@@ -130,6 +143,64 @@ describe('POST /ride/estimate', () => {
         ]),
       }),
     );
+  });
+
+  it('should use free/demo fallback and respond with status 200 when GOOGLE_API_KEY is a placeholder', async () => {
+    process.env.GOOGLE_API_KEY = 'sua_chave_google_aqui';
+    const token = await generateValidToken();
+    await createDriver({ minKm: 1 });
+
+    const response = await server.post('/ride/estimate').set('Authorization', `Bearer ${token}`).send({
+      origin: 'Av. Paulista, 1000, São Paulo',
+      destination: 'Parque Ibirapuera, São Paulo',
+    });
+
+    expect(geocodeMock).not.toHaveBeenCalled();
+    expect(distanceMatrixMock).not.toHaveBeenCalled();
+    expect(response.status).toBe(httpStatus.OK);
+    expect(response.body).toEqual(
+      expect.objectContaining({
+        origin: expect.objectContaining({
+          latitude: expect.any(Number),
+          longitude: expect.any(Number),
+        }),
+        destination: expect.objectContaining({
+          latitude: expect.any(Number),
+          longitude: expect.any(Number),
+        }),
+        distance: expect.any(Number),
+        duration: expect.any(Number),
+        options: expect.arrayContaining([
+          expect.objectContaining({
+            id: expect.any(Number),
+            name: expect.any(String),
+            value: expect.any(String),
+          }),
+        ]),
+      }),
+    );
+  });
+
+  it('should respond with status 400 and clear error message when Google API returns REQUEST_DENIED', async () => {
+    process.env.GOOGLE_API_KEY = 'test_valid_google_api_key';
+    const token = await generateValidToken();
+    await createDriver({ minKm: 1 });
+
+    geocodeMock.mockResolvedValueOnce({
+      data: {
+        status: 'REQUEST_DENIED',
+        error_message: 'API key not authorized',
+        results: [],
+      },
+    });
+
+    const response = await server.post('/ride/estimate').set('Authorization', `Bearer ${token}`).send({
+      origin: 'Av. Paulista, 1000, São Paulo',
+      destination: 'Parque Ibirapuera, São Paulo',
+    });
+
+    expect(response.status).toBe(httpStatus.BAD_REQUEST);
+    expect(response.text).toMatch(/Geocoding API.*Distance Matrix API/i);
   });
 });
 

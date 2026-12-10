@@ -4,13 +4,15 @@ services:
     container_name: ride_connect_db
     restart: always
     ports:
-      - 5433:5432
-    env_file:
-      - back-end/.env
+      - ${POSTGRES_EXTERNAL_PORT:-5433}:5432
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-root}
+      POSTGRES_DB: ${POSTGRES_DB:-ride-connect}
     volumes:
       - postgres-volume:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-ride-connect}"]
       interval: 2s
       timeout: 3s
       retries: 15
@@ -24,8 +26,14 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    env_file:
-      - back-end/.env
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-root}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-ride-connect}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-root}@postgres:5432/${POSTGRES_DB:-ride-connect}?schema=public
+      JWT_SECRET: ${JWT_SECRET:-top_secret}
     command: >
       sh -c "
       echo 'Aguardando inicializacao e conexao com o PostgreSQL...' &&

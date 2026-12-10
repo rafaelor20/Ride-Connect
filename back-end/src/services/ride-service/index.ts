@@ -5,6 +5,7 @@ import driverRepository from '../../repositories/driver-repository';
 import rideRepository from '../../repositories/ride-repository';
 import originRepository from '../../repositories/origin-repository';
 import destinationRepository from '../../repositories/destination-repository';
+import { estimateRoute } from './maps-provider';
 
 const client = new Client({});
 
@@ -56,56 +57,16 @@ async function checkDistanceByDriver(driverId: number, distance: number) {
   }
 }
 
-function DistanceStrToNumber(distance: string) {
-  const distanceNumber = parseFloat(distance.replace(' km', '').replace(',', '.'));
-  return distanceNumber;
-}
-function DurationStrToNumber(duration: string) {
-  // 1 hour 20 mins to seconds in integer
-  const durationParts = duration.split(' ');
-  let totalSeconds = 0;
-
-  for (let i = 0; i < durationParts.length; i += 2) {
-    const value = parseInt(durationParts[i]);
-    const unit = durationParts[i + 1];
-
-    if (unit.startsWith('hour')) {
-      totalSeconds += value * 3600;
-    } else if (unit.startsWith('min')) {
-      totalSeconds += value * 60;
-    }
-  }
-
-  return totalSeconds;
-}
-
 export async function rideEstimate({ customer_id, origin, destination }: RideEstimateParams) {
-  const apiKey = process.env.GOOGLE_API_KEY; // Replace with your actual API key.
   try {
     checkOriginAndDestination(origin, destination);
     await checkCustomerExists(customer_id);
 
-    // Get latitude and longitude of origin and destination
-    const [originGeo, destinationGeo] = await Promise.all([
-      client.geocode({ params: { address: origin, key: apiKey } }),
-      client.geocode({ params: { address: destination, key: apiKey } }),
-    ]);
-
-    const originLocation = originGeo.data.results[0].geometry.location;
-    const destinationLocation = destinationGeo.data.results[0].geometry.location;
-
-    // Get distance and duration between origin and destination
-    const distanceMatrix = await client.distancematrix({
-      params: {
-        origins: [`${originLocation.lat},${originLocation.lng}`],
-        destinations: [`${destinationLocation.lat},${destinationLocation.lng}`],
-        key: apiKey,
-      },
-    });
-
-    const distanceInfo = distanceMatrix.data.rows[0].elements[0];
+    const { originLocation, destinationLocation, distanceInMeters, durationInSeconds, routeResponse } =
+      await estimateRoute(origin, destination, client);
 
     const drivers = await driverRepository.getDriversWithReviews();
+    const distanceInKm = Number((distanceInMeters / 1000).toFixed(2));
 
     const response = {
       origin: {
@@ -116,10 +77,10 @@ export async function rideEstimate({ customer_id, origin, destination }: RideEst
         latitude: destinationLocation.lat,
         longitude: destinationLocation.lng,
       },
-      distance: DistanceStrToNumber(distanceInfo.distance.text),
-      duration: DurationStrToNumber(distanceInfo.duration.text),
+      distance: distanceInKm,
+      duration: Math.round(durationInSeconds),
       options: drivers
-        .filter((driver) => driver.minKm <= distanceInfo.distance.value / 1000) // Filter drivers based on minKm
+        .filter((driver) => driver.minKm <= distanceInMeters / 1000) // Filter drivers based on minKm
         .map((driver) => ({
           id: driver.id,
           name: driver.name,
@@ -134,10 +95,10 @@ export async function rideEstimate({ customer_id, origin, destination }: RideEst
               : [],
           ),
           // Distance is in meters, price in km * cents, value in km * currency
-          value: ((distanceInfo.distance.value * driver.pricePerKmInCents) / 100000).toFixed(2),
+          value: ((distanceInMeters * driver.pricePerKmInCents) / 100000).toFixed(2),
         }))
         .sort((a, b) => parseFloat(a.value) - parseFloat(b.value)), // Sort by value
-      routeResponse: distanceMatrix.data,
+      routeResponse,
     };
 
     return response;

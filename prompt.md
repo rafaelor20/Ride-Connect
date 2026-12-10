@@ -28,8 +28,8 @@ Ao final de todas as tasks, a aplicação deve subir completa em `http://localho
 
 - [desisti desta task] **Task 1:** Corrigir `DATABASE_URL` nos arquivos `.env.*` do back-end
 - [x] **Task 2:** Tornar `prisma/seed.ts` idempotente e automatizar o seed na inicialização
-- [ ] **Task 3:** Implementar modo Demo / Fallback gratuito para cálculo de rotas sem `GOOGLE_API_KEY`
-- [ ] **Task 4:** Simplificar variáveis de ambiente para "zero-config" no Docker e `/api` relativo no front-end
+- [x] **Task 3:** Implementar modo Demo / Fallback gratuito para cálculo de rotas sem `GOOGLE_API_KEY`
+- [x] **Task 4:** Simplificar variáveis de ambiente para "zero-config" no Docker e `/api` relativo no front-end
 - [ ] **Task 5:** Simplificar arquitetura Docker Compose (fundir front-end no Nginx + `healthcheck` no back-end)
 - [ ] **Task 6:** Versionar `package-lock.json` e usar `npm ci` nos Dockerfiles
 - [ ] **Task 7:** Corrigir Swagger (`/docs`) no Docker e facilitar "Esqueci minha senha" sem SMTP em dev
@@ -85,7 +85,7 @@ Ao final de todas as tasks, a aplicação deve subir completa em `http://localho
 
 ---
 
-### [ ] Task 3: Implementar modo Demo / Fallback gratuito para cálculo de rotas sem `GOOGLE_API_KEY`
+### [x] Task 3: Implementar modo Demo / Fallback gratuito para cálculo de rotas sem `GOOGLE_API_KEY`
 
 **Problema atual:**
 - Em `back-end/src/services/ride-service/index.ts`, `rideEstimate` exige uma `GOOGLE_API_KEY` ativa com **Geocoding API** e **Distance Matrix API** (apesar de o README mencionar incorretamente Routes/Directions API).
@@ -114,7 +114,7 @@ Ao final de todas as tasks, a aplicação deve subir completa em `http://localho
 
 ---
 
-### [ ] Task 4: Simplificar variáveis de ambiente para "zero-config" no Docker e `/api` relativo no front-end
+### [x] Task 4: Simplificar variáveis de ambiente para "zero-config" no Docker e `/api` relativo no front-end
 
 **Problema atual:**
 - Existem muitos arquivos `.env.*` espalhados (`/.env.example`, `back-end/.env.*`, `front-end/.env.*`), e o `docker-compose.yml` exige que `back-end/.env` e `front-end/.env` existam previamente.
