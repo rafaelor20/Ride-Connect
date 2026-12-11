@@ -183,6 +183,19 @@ docker compose down -v && docker compose up --build
 
 ---
 
+## Testes de carga
+
+A suíte de carga usa k6 e pode ser executada sobre o mesmo ambiente Docker Compose:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.load.yml \
+  --profile load-test run --rm k6
+```
+
+Os cenários incluem health check, autenticação, consulta de corridas, estimativa, confirmação e fluxo misto. Consulte [load-tests/README.md](./load-tests/README.md) para perfis, métricas, comparação entre implementações e execução futura em Kubernetes.
+
+---
+
 ## Arquitetura do Projeto
 
 - `back-end/` — API REST em Node.js + TypeScript + Express + Prisma + PostgreSQL + Swagger.

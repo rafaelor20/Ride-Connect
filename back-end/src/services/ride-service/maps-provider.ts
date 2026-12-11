@@ -39,6 +39,11 @@ export function clearGeocodeCache(): void {
 }
 
 export function shouldUseFreeMapsMode(): boolean {
+  const loadTestMode = (process.env.LOAD_TEST_MODE || '').trim().toLowerCase();
+  if (loadTestMode === 'true') {
+    return true;
+  }
+
   const demoMode = (process.env.DEMO_MODE || '').trim().toLowerCase();
   if (demoMode === 'true') {
     return true;
@@ -181,6 +186,24 @@ function calculateFallbackRoute(
 }
 
 async function estimateWithFreeProvider(origin: string, destination: string): Promise<RouteEstimateResult> {
+  if ((process.env.LOAD_TEST_MODE || '').trim().toLowerCase() === 'true') {
+    const originLocation = getFallbackCoordinates(origin);
+    const destinationLocation = getFallbackCoordinates(destination);
+    const fallbackRoute = calculateFallbackRoute(originLocation, destinationLocation, true);
+
+    return {
+      originLocation,
+      destinationLocation,
+      distanceInMeters: fallbackRoute.distanceInMeters,
+      durationInSeconds: fallbackRoute.durationInSeconds,
+      routeResponse: {
+        provider: 'free-demo',
+        geocoding: 'fallback',
+        routing: 'haversine',
+      },
+    };
+  }
+
   const originGeo = await geocodeWithNominatim(origin);
   const destinationGeo = await geocodeWithNominatim(destination);
 

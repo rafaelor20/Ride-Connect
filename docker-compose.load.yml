@@ -1,0 +1,22 @@
+services:
+  node:
+    environment:
+      LOAD_TEST_MODE: ${LOAD_TEST_MODE:-true}
+
+  k6:
+    image: grafana/k6:2.4.0
+    profiles:
+      - load-test
+    volumes:
+      - ./load-tests:/scripts:ro
+    environment:
+      BASE_URL: ${LOAD_TEST_BASE_URL:-http://nginx/api}
+      LOAD_TEST_EMAIL: ${LOAD_TEST_EMAIL:-user@test.com}
+      LOAD_TEST_PASSWORD: ${LOAD_TEST_PASSWORD:-qwerasdf}
+      LOAD_TEST_PROFILE: ${LOAD_TEST_PROFILE:-smoke}
+    command:
+      - run
+      - /scripts/scenarios/${LOAD_TEST_SCENARIO:-health}.js
+    depends_on:
+      nginx:
+        condition: service_started
