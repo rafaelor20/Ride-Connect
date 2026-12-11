@@ -1,1 +1,0 @@
-Implementar build de apk android do frontend usando o capacitor, este aplicativo será testado utilizando um celular real e conectará ao backend que roda no container docker nesta máquina através da rede doméstica
