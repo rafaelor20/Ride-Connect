@@ -20,6 +20,12 @@ npm run dev
 - `npm run build` — gera o build de produção em `dist/`.
 - `npm run preview` — pré-visualiza o build de produção localmente.
 - `npm run lint` — executa o ESLint no projeto.
+- `npm run cap:sync` — sincroniza o `dist/` atual com o projeto nativo Android (`front-end/android/`).
+- `npm run android:sync` — compila o Vite (`vite build`) e sincroniza com o projeto Android.
+
+## Build do APK Android (Capacitor)
+
+Para gerar o APK pronto via Docker (sem instalar Android SDK na máquina) apontando para o back-end na rede doméstica, execute `./build-apk.sh` na raiz do repositório. O arquivo gerado fica em `front-end/apk/ride-connect-debug.apk`. Consulte também `.env.mobile.example`.
 
 ## Variáveis de Ambiente
 

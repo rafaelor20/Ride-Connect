@@ -2,6 +2,9 @@
 .github/
 back-end/
 docs/
+front-end/android/
+front-end/apk/
+front-end/Dockerfile.android
 **/node_modules/
 **/dist/
 .env

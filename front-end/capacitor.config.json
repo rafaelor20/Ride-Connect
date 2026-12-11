@@ -1,0 +1,9 @@
+{
+  "appId": "com.rideconnect.app",
+  "appName": "Ride Connect",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  }
+}

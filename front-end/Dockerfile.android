@@ -1,0 +1,47 @@
+# ==============================================================================
+# Ride Connect - Android APK Builder (Capacitor 7 + JDK 21 + Android SDK 35)
+# ==============================================================================
+FROM eclipse-temurin:21-jdk-jammy AS android-builder
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV ANDROID_SDK_ROOT=/opt/android-sdk
+ENV ANDROID_HOME=/opt/android-sdk
+ENV PATH="${PATH}:${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin:${ANDROID_SDK_ROOT}/platform-tools"
+
+# 1. Instala utilitarios e Node.js 20
+RUN apt-get update -y && \
+    apt-get install -y --no-install-recommends curl ca-certificates unzip gnupg && \
+    curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && \
+    apt-get install -y --no-install-recommends nodejs && \
+    rm -rf /var/lib/apt/lists/*
+
+# 2. Instala Android Command-Line Tools + SDK 35 + Build Tools 35
+RUN mkdir -p "${ANDROID_SDK_ROOT}/cmdline-tools" && \
+    curl -fsSL "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" -o /tmp/cmdline-tools.zip && \
+    unzip -q /tmp/cmdline-tools.zip -d "${ANDROID_SDK_ROOT}/cmdline-tools" && \
+    mv "${ANDROID_SDK_ROOT}/cmdline-tools/cmdline-tools" "${ANDROID_SDK_ROOT}/cmdline-tools/latest" && \
+    rm -f /tmp/cmdline-tools.zip && \
+    yes | sdkmanager --licenses > /dev/null && \
+    sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+WORKDIR /app
+
+# 3. Instala dependencias JS de forma deterministica (camada cacheada)
+COPY package*.json ./
+RUN npm ci
+
+# 4. Copia codigo fonte do front-end + projeto nativo Android
+COPY . .
+
+# 5. Compila o Vite apontando para a API na rede domestica e sincroniza no Capacitor
+ARG VITE_API_BASE_URL=http://192.168.1.155:8080/api
+ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
+
+RUN npm run build && npx cap sync android
+
+# 6. Gera o APK de debug via Gradle wrapper
+WORKDIR /app/android
+RUN chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+
+# Localizacao final do APK na imagem:
+# /app/android/app/build/outputs/apk/debug/app-debug.apk

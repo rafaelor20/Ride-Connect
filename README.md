@@ -124,6 +124,42 @@ npm test
 
 ---
 
+## Build do APK Android (Capacitor — Celular Real na Rede Doméstica)
+
+O front-end está configurado com **Capacitor 7** (`front-end/android/`) e pode ser empacotado em um APK instalável diretamente no celular Android via Docker (sem precisar instalar Android Studio, JDK 21 ou Android SDK localmente).
+
+### 1. Gerar o APK
+
+Na raiz do projeto, execute:
+
+```bash
+./build-apk.sh
+```
+
+O script detecta automaticamente o IP da sua máquina na rede doméstica (ex.: `192.168.1.155`), embute `http://<IP_LOCAL>:8080/api` no app e salva o APK pronto em:
+
+- `front-end/apk/ride-connect-debug.apk`
+
+Se preferir informar o IP ou a URL manualmente (por exemplo, se estiver usando outra porta):
+
+```bash
+./build-apk.sh 192.168.1.155
+# ou
+./build-apk.sh http://192.168.1.155:8080/api
+```
+
+### 2. Testar no celular real
+
+1. Suba o back-end/Nginx no Docker na sua máquina: `docker compose up -d`.
+2. Conecte o celular na **mesma rede Wi-Fi** da máquina onde o Docker está rodando.
+3. Garanta que a porta `8080` (ou `APP_PORT`) esteja liberada no firewall do sistema operacional.
+4. Transfira `front-end/apk/ride-connect-debug.apk` para o celular e toque para instalar (habilitando *"Instalar apps desconhecidos"* se o Android solicitar).
+5. Abra o app **Ride Connect** e entre com `user@test.com` / `qwerasdf`.
+
+> **Nota sobre HTTP local:** o projeto Android já vem configurado com `androidScheme: "http"` e `usesCleartextTraffic="true"` para permitir comunicação com o Docker na rede doméstica sem erro de Mixed Content. Para publicação em produção, utilize HTTPS com domínio público.
+
+---
+
 ## Comandos Úteis
 
 ```bash
