@@ -186,5 +186,5 @@ docker compose down -v && docker compose up --build
 ## Arquitetura do Projeto
 
 - `back-end/` — API REST em Node.js + TypeScript + Express + Prisma + PostgreSQL + Swagger.
-- `front-end/` — SPA em React + Vite + Styled Components + Leaflet (mapa interativo com CartoDB e OSRM).
+- `front-end/` — SPA em React + Vite + Styled Components + Leaflet (mapa interativo com OpenStreetMap e OSRM).
 - `nginx/` — Build multi-stage do front-end + servidor Nginx fazendo proxy reverso de `/api/` para o back-end.

@@ -29,6 +29,8 @@ const RouteMap = ({ origin, destination }) => {
       mapInstanceRef.current = null;
     }
 
+    const abortController = new AbortController();
+
     try {
       // 1. Initialize Leaflet map
       const map = L.map(mapContainerRef.current, {
@@ -37,13 +39,16 @@ const RouteMap = ({ origin, destination }) => {
       });
       mapInstanceRef.current = map;
 
-      // Add zoom control in top-right
+      // Add zoom control in top-right and attribution in bottom-right
       L.control.zoom({ position: 'topright' }).addTo(map);
+      L.control.attribution({ prefix: false, position: 'bottomright' }).addTo(map);
 
-      // 2. Add CartoDB Voyager tiles (Clean, modern and free)
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      // 2. Add OpenStreetMap standard tiles (free, no API key required)
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
-        subdomains: 'abcd',
+        attribution:
+          '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
+        referrerPolicy: 'strict-origin-when-cross-origin',
       }).addTo(map);
 
       // 3. Custom Marker Icons
@@ -104,7 +109,7 @@ const RouteMap = ({ origin, destination }) => {
         ).addTo(map);
       };
 
-      fetch(osrmUrl)
+      fetch(osrmUrl, { signal: abortController.signal })
         .then((res) => res.json())
         .then((data) => {
           if (!mapInstanceRef.current) return;
@@ -136,6 +141,7 @@ const RouteMap = ({ origin, destination }) => {
           }
         })
         .catch((err) => {
+          if (err?.name === 'AbortError') return;
           console.warn('Could not fetch OSRM route, falling back to direct polyline:', err);
           drawFallbackLine();
         });
@@ -155,6 +161,7 @@ const RouteMap = ({ origin, destination }) => {
     }
 
     return () => {
+      abortController.abort();
       if (mapInstanceRef.current) {
         mapInstanceRef.current.remove();
         mapInstanceRef.current = null;
