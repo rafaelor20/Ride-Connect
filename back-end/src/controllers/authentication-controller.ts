@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { Customer } from '@prisma/client';
 import httpStatus from 'http-status';
 import authenticationService, { ForgotPasswordParams, SignInParams } from '@/services/authentication-service';
+import { isDatabaseUnavailableError } from '@/utils/resilience';
 
 export async function signInPost(req: Request, res: Response) {
   const { email, password } = req.body as SignInParams;
@@ -15,6 +16,13 @@ export async function signInPost(req: Request, res: Response) {
       email: result.user.email,
     });
   } catch (error) {
+    if (isDatabaseUnavailableError(error)) {
+      res.setHeader('Retry-After', '5');
+      return res.status(httpStatus.SERVICE_UNAVAILABLE).send({
+        error: 'ServiceUnavailable',
+        message: 'Database temporarily unavailable. Please retry shortly.',
+      });
+    }
     return res.status(httpStatus.UNAUTHORIZED).send({});
   }
 }

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticateToken, validateBody } from '@/middlewares';
+import { validateBody } from '@/middlewares';
 import { rideEstimateSchema, rideConfirmSchema } from '@/schemas';
 import { rideEstimate, rideConfirm, getRidesByCustomerId } from '@/controllers';
 
@@ -85,7 +85,7 @@ const rideRouter = Router();
  *       401:
  *         description: Unauthorized
  */
-rideRouter.post('/estimate', authenticateToken, validateBody(rideEstimateSchema), rideEstimate);
+rideRouter.post('/estimate', validateBody(rideEstimateSchema), rideEstimate);
 
 /**
  * @swagger
@@ -144,7 +144,7 @@ rideRouter.post('/estimate', authenticateToken, validateBody(rideEstimateSchema)
  *       401:
  *         description: Unauthorized
  */
-rideRouter.patch('/confirm', authenticateToken, validateBody(rideConfirmSchema), rideConfirm);
+rideRouter.patch('/confirm', validateBody(rideConfirmSchema), rideConfirm);
 
 /**
  * @swagger
@@ -199,6 +199,6 @@ rideRouter.patch('/confirm', authenticateToken, validateBody(rideConfirmSchema),
  *       401:
  *         description: Unauthorized
  */
-rideRouter.get('/', authenticateToken, getRidesByCustomerId);
+rideRouter.get('/', getRidesByCustomerId);
 
 export { rideRouter };

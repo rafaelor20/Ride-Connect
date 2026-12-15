@@ -15,6 +15,7 @@ describe('maps-provider', () => {
     delete process.env.GOOGLE_API_KEY;
     delete process.env.MAPS_PROVIDER;
     delete process.env.DEMO_MODE;
+    delete process.env.LOAD_TEST_MODE;
   });
 
   afterAll(() => {
@@ -50,6 +51,13 @@ describe('maps-provider', () => {
     it('returns false when a valid GOOGLE_API_KEY is configured and demo flags are off', () => {
       process.env.GOOGLE_API_KEY = 'AIzaSyRealLookingKey123';
       expect(shouldUseFreeMapsMode()).toBe(false);
+    });
+
+    it('returns true when LOAD_TEST_MODE=true', () => {
+      process.env.GOOGLE_API_KEY = 'AIzaSyRealLookingKey123';
+      process.env.LOAD_TEST_MODE = 'true';
+
+      expect(shouldUseFreeMapsMode()).toBe(true);
     });
   });
 
@@ -110,6 +118,28 @@ describe('maps-provider', () => {
       expect(typeof result.destinationLocation.lng).toBe('number');
       expect(result.distanceInMeters).toBeGreaterThanOrEqual(4000);
       expect(result.durationInSeconds).toBeGreaterThan(0);
+      expect(result.routeResponse).toEqual(
+        expect.objectContaining({
+          provider: 'free-demo',
+          geocoding: 'fallback',
+          routing: 'haversine',
+        }),
+      );
+    });
+
+    it('does not call external APIs in load-test mode', async () => {
+      process.env.LOAD_TEST_MODE = 'true';
+
+      const fakeGoogleClient = {
+        geocode: jest.fn(),
+        distancematrix: jest.fn(),
+      } as unknown as Client;
+
+      const result = await estimateRoute('Rua A, 100, São Paulo', 'Rua B, 200, São Paulo', fakeGoogleClient);
+
+      expect(mockedAxios.get).not.toHaveBeenCalled();
+      expect(fakeGoogleClient.geocode).not.toHaveBeenCalled();
+      expect(fakeGoogleClient.distancematrix).not.toHaveBeenCalled();
       expect(result.routeResponse).toEqual(
         expect.objectContaining({
           provider: 'free-demo',

@@ -1,5 +1,42 @@
 import axios from 'axios';
 import { Client } from '@googlemaps/google-maps-services-js';
+import { CircuitBreaker, withRetryBackoff } from '@/utils/resilience';
+
+const nominatimBreaker = new CircuitBreaker({
+  name: 'nominatim-geocoding',
+  failureThreshold: Number(process.env.CB_FAILURE_THRESHOLD) || 3,
+  cooldownMs: Number(process.env.CB_COOLDOWN_MS) || 15000,
+});
+
+const osrmBreaker = new CircuitBreaker({
+  name: 'osrm-routing',
+  failureThreshold: Number(process.env.CB_FAILURE_THRESHOLD) || 3,
+  cooldownMs: Number(process.env.CB_COOLDOWN_MS) || 15000,
+});
+
+function getExternalTimeoutMs(): number {
+  const configured = Number(process.env.EXTERNAL_API_TIMEOUT_MS);
+  return Number.isFinite(configured) && configured > 0 ? configured : 2500;
+}
+
+function getExternalMaxRetries(): number {
+  const configured = Number(process.env.EXTERNAL_API_MAX_RETRIES);
+  return Number.isFinite(configured) && configured >= 0 ? configured : 1;
+}
+
+export function getMapsResilienceMetrics() {
+  return {
+    nominatim: nominatimBreaker.getMetrics(),
+    osrm: osrmBreaker.getMetrics(),
+    timeoutMs: getExternalTimeoutMs(),
+    maxRetries: getExternalMaxRetries(),
+  };
+}
+
+export function resetMapsCircuitBreakers(): void {
+  nominatimBreaker.reset();
+  osrmBreaker.reset();
+}
 
 export type Coordinates = {
   lat: number;
@@ -32,13 +69,40 @@ const KNOWN_LANDMARKS: Array<{ keyword: string; coords: Coordinates }> = [
   { keyword: 'se', coords: { lat: -23.5505, lng: -46.6333 } },
 ];
 
-const geocodeCache = new Map<string, Coordinates>();
+const MAX_GEOCODE_CACHE_ENTRIES = 1000;
+const GEOCODE_CACHE_TTL_MS = 30 * 60 * 1000;
+const geocodeCache = new Map<string, { coords: Coordinates; expiresAt: number }>();
+
+function getCachedGeocode(cacheKey: string): Coordinates | null {
+  const entry = geocodeCache.get(cacheKey);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    geocodeCache.delete(cacheKey);
+    return null;
+  }
+  return entry.coords;
+}
+
+function setCachedGeocode(cacheKey: string, coords: Coordinates): void {
+  if (geocodeCache.size >= MAX_GEOCODE_CACHE_ENTRIES) {
+    const oldestKey = geocodeCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      geocodeCache.delete(oldestKey);
+    }
+  }
+  geocodeCache.set(cacheKey, { coords, expiresAt: Date.now() + GEOCODE_CACHE_TTL_MS });
+}
 
 export function clearGeocodeCache(): void {
   geocodeCache.clear();
 }
 
 export function shouldUseFreeMapsMode(): boolean {
+  const loadTestMode = (process.env.LOAD_TEST_MODE || '').trim().toLowerCase();
+  if (loadTestMode === 'true') {
+    return true;
+  }
+
   const demoMode = (process.env.DEMO_MODE || '').trim().toLowerCase();
   if (demoMode === 'true') {
     return true;
@@ -106,24 +170,34 @@ async function geocodeWithNominatim(
   address: string,
 ): Promise<{ coords: Coordinates; source: 'nominatim' | 'fallback' }> {
   const cacheKey = normalizeText(address);
-  const cached = geocodeCache.get(cacheKey);
+  const cached = getCachedGeocode(cacheKey);
   if (cached) {
     return { coords: cached, source: 'nominatim' };
   }
 
   try {
-    const response = await axios.get('https://nominatim.openstreetmap.org/search', {
-      params: {
-        format: 'json',
-        limit: 1,
-        q: address,
-      },
-      headers: {
-        'User-Agent': 'RideConnect/1.0 (demo-routing)',
-        'Accept-Language': 'pt-BR,en',
-      },
-      timeout: 5000,
-    });
+    const nominatimBaseUrl = (process.env.NOMINATIM_BASE_URL || 'https://nominatim.openstreetmap.org').replace(
+      /\/$/,
+      '',
+    );
+    const response = await nominatimBreaker.execute(() =>
+      withRetryBackoff(
+        () =>
+          axios.get(`${nominatimBaseUrl}/search`, {
+            params: {
+              format: 'json',
+              limit: 1,
+              q: address,
+            },
+            headers: {
+              'User-Agent': 'RideConnect/1.0 (demo-routing)',
+              'Accept-Language': 'pt-BR,en',
+            },
+            timeout: getExternalTimeoutMs(),
+          }),
+        { maxRetries: getExternalMaxRetries(), baseDelayMs: 100, maxDelayMs: 500 },
+      ),
+    );
 
     const firstResult = Array.isArray(response.data) ? response.data[0] : null;
     const lat = firstResult ? Number(firstResult.lat) : NaN;
@@ -131,11 +205,11 @@ async function geocodeWithNominatim(
 
     if (Number.isFinite(lat) && Number.isFinite(lng)) {
       const coords = { lat, lng };
-      geocodeCache.set(cacheKey, coords);
+      setCachedGeocode(cacheKey, coords);
       return { coords, source: 'nominatim' };
     }
   } catch {
-    // Fallback below handles network errors or rate limits transparently
+    // Fallback below handles network errors, timeouts, or open circuit transparently
   }
 
   return { coords: getFallbackCoordinates(address), source: 'fallback' };
@@ -181,6 +255,24 @@ function calculateFallbackRoute(
 }
 
 async function estimateWithFreeProvider(origin: string, destination: string): Promise<RouteEstimateResult> {
+  if ((process.env.LOAD_TEST_MODE || '').trim().toLowerCase() === 'true') {
+    const originLocation = getFallbackCoordinates(origin);
+    const destinationLocation = getFallbackCoordinates(destination);
+    const fallbackRoute = calculateFallbackRoute(originLocation, destinationLocation, true);
+
+    return {
+      originLocation,
+      destinationLocation,
+      distanceInMeters: fallbackRoute.distanceInMeters,
+      durationInSeconds: fallbackRoute.durationInSeconds,
+      routeResponse: {
+        provider: 'free-demo',
+        geocoding: 'fallback',
+        routing: 'haversine',
+      },
+    };
+  }
+
   const originGeo = await geocodeWithNominatim(origin);
   const destinationGeo = await geocodeWithNominatim(destination);
 
@@ -202,11 +294,18 @@ async function estimateWithFreeProvider(origin: string, destination: string): Pr
   }
 
   try {
-    const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${originLocation.lng},${originLocation.lat};${destinationLocation.lng},${destinationLocation.lat}`;
-    const osrmResponse = await axios.get(osrmUrl, {
-      params: { overview: 'false' },
-      timeout: 5000,
-    });
+    const osrmBaseUrl = (process.env.OSRM_BASE_URL || 'https://router.project-osrm.org').replace(/\/$/, '');
+    const osrmUrl = `${osrmBaseUrl}/route/v1/driving/${originLocation.lng},${originLocation.lat};${destinationLocation.lng},${destinationLocation.lat}`;
+    const osrmResponse = await osrmBreaker.execute(() =>
+      withRetryBackoff(
+        () =>
+          axios.get(osrmUrl, {
+            params: { overview: 'false' },
+            timeout: getExternalTimeoutMs(),
+          }),
+        { maxRetries: getExternalMaxRetries(), baseDelayMs: 100, maxDelayMs: 500 },
+      ),
+    );
 
     const route = osrmResponse.data?.routes?.[0];
     if (route && typeof route.distance === 'number' && route.distance > 0) {
@@ -224,7 +323,7 @@ async function estimateWithFreeProvider(origin: string, destination: string): Pr
       };
     }
   } catch {
-    // Fallback to Haversine below if OSRM is unavailable
+    // Fallback to Haversine below if OSRM is slow, unavailable, or circuit is OPEN
   }
 
   const fallbackRoute = calculateFallbackRoute(originLocation, destinationLocation, geocodingSource === 'fallback');
