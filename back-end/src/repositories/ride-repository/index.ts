@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/config';
+import { DEFAULT_QUERY_LIMIT } from '@/schemas';
 
 async function createRide(data: Prisma.RideUncheckedCreateInput) {
   return prisma.ride.create({
@@ -35,6 +36,7 @@ export type RideFilterDateOptions = {
   date?: string;
   startDate?: string;
   endDate?: string;
+  limit?: number;
 };
 
 function buildDateFilter(dateOptions?: RideFilterDateOptions): Prisma.DateTimeFilter | undefined {
@@ -68,6 +70,7 @@ function buildDateFilter(dateOptions?: RideFilterDateOptions): Prisma.DateTimeFi
 
 async function findByCustomerId(customerId: number, dateOptions?: RideFilterDateOptions) {
   const dateFilter = buildDateFilter(dateOptions);
+  const limit = dateOptions?.limit ?? DEFAULT_QUERY_LIMIT;
   const where: Prisma.RideWhereInput = {
     customerId,
     ...(dateFilter ? { createdAt: dateFilter } : {}),
@@ -75,6 +78,8 @@ async function findByCustomerId(customerId: number, dateOptions?: RideFilterDate
 
   const params: Prisma.RideFindManyArgs = {
     where,
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: limit,
     include: {
       driver: {
         select: {
@@ -93,12 +98,12 @@ async function findByCustomerId(customerId: number, dateOptions?: RideFilterDate
       },
     },
   };
-  const rides = await prisma.ride.findMany(params);
-  return rides.reverse();
+  return prisma.ride.findMany(params);
 }
 
 async function findByCustomerAndDriverId(customerId: number, driverId: number, dateOptions?: RideFilterDateOptions) {
   const dateFilter = buildDateFilter(dateOptions);
+  const limit = dateOptions?.limit ?? DEFAULT_QUERY_LIMIT;
   const where: Prisma.RideWhereInput = {
     customerId,
     driverId,
@@ -107,6 +112,8 @@ async function findByCustomerAndDriverId(customerId: number, driverId: number, d
 
   const params: Prisma.RideFindManyArgs = {
     where,
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: limit,
     include: {
       driver: {
         select: {
@@ -125,8 +132,7 @@ async function findByCustomerAndDriverId(customerId: number, driverId: number, d
       },
     },
   };
-  const rides = await prisma.ride.findMany(params);
-  return rides.reverse();
+  return prisma.ride.findMany(params);
 }
 
 const rideRepository = {
@@ -137,4 +143,3 @@ const rideRepository = {
 };
 
 export default rideRepository;
-

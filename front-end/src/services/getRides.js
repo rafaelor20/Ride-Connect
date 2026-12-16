@@ -6,6 +6,9 @@ export async function getRides(body = {}, token) {
   if (body.date) query.append('date', body.date);
   if (body.start_date) query.append('start_date', body.start_date);
   if (body.end_date) query.append('end_date', body.end_date);
+  if (body.limit !== undefined && body.limit !== null && body.limit !== '') {
+    query.append('limit', body.limit);
+  }
 
   const queryString = query.toString();
   const url = queryString ? `/ride?${queryString}` : '/ride';

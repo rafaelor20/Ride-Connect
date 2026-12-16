@@ -6,6 +6,7 @@ import rideRepository from '../../repositories/ride-repository';
 import originRepository from '../../repositories/origin-repository';
 import destinationRepository from '../../repositories/destination-repository';
 import { estimateRoute } from './maps-provider';
+import { DEFAULT_QUERY_LIMIT } from '@/schemas';
 
 const client = new Client({});
 
@@ -57,15 +58,17 @@ async function checkDistanceByDriver(driverId: number, distance: number) {
   }
 }
 
-export async function rideEstimate({ customer_id, origin, destination }: RideEstimateParams) {
+export async function rideEstimate({ customer_id, origin, destination, limit }: RideEstimateParams) {
   try {
     checkOriginAndDestination(origin, destination);
     await checkCustomerExists(customer_id);
 
+    const resolvedLimit = limit ?? DEFAULT_QUERY_LIMIT;
     const { originLocation, destinationLocation, distanceInMeters, durationInSeconds, routeResponse } =
       await estimateRoute(origin, destination, client);
 
-    const drivers = await driverRepository.getDriversWithReviews();
+    const maxMinKm = Math.floor(distanceInMeters / 1000);
+    const drivers = await driverRepository.getDriversWithReviews({ maxMinKm, limit: resolvedLimit });
     const distanceInKm = Number((distanceInMeters / 1000).toFixed(2));
 
     const response = {
@@ -86,14 +89,16 @@ export async function rideEstimate({ customer_id, origin, destination }: RideEst
           name: driver.name,
           description: driver.description,
           vehicle: driver.vehicle,
-          review: driver.rides.flatMap((ride) =>
-            Array.isArray(ride.review)
-              ? ride.review.map((review) => ({
-                  rating: review.rating,
-                  comment: review.comment,
-                }))
-              : [],
-          ),
+          review: driver.rides
+            .flatMap((ride) =>
+              Array.isArray(ride.review)
+                ? ride.review.map((review) => ({
+                    rating: review.rating,
+                    comment: review.comment,
+                  }))
+                : [],
+            )
+            .slice(0, resolvedLimit),
           // Distance is in meters, price in km * cents, value in km * currency
           value: ((distanceInMeters * driver.pricePerKmInCents) / 100000).toFixed(2),
         }))
@@ -162,12 +167,16 @@ export type RideDateOptions = {
   date?: string;
   startDate?: string;
   endDate?: string;
+  limit?: number;
 };
 
 export async function getRidesByCustomerId(customer_id: string | number, dateOptions?: RideDateOptions) {
   try {
     const customer = await checkCustomerExists(Number(customer_id));
-    const rides = await rideRepository.findByCustomerId(customer.id, dateOptions);
+    const rides = await rideRepository.findByCustomerId(customer.id, {
+      ...dateOptions,
+      limit: dateOptions?.limit ?? DEFAULT_QUERY_LIMIT,
+    });
     return rides;
   } catch (error) {
     throw new Error('Error in getRidesByCustomerId');
@@ -175,14 +184,17 @@ export async function getRidesByCustomerId(customer_id: string | number, dateOpt
 }
 
 export async function getRidesByCustomerAndDriverId(
-  customer_id: number, 
-  driver_id: number, 
-  dateOptions?: RideDateOptions
+  customer_id: number,
+  driver_id: number,
+  dateOptions?: RideDateOptions,
 ) {
   try {
     const customer = await checkCustomerExists(customer_id);
     const driver = await checkDriverExists(driver_id);
-    const rides = await rideRepository.findByCustomerAndDriverId(customer.id, driver.id, dateOptions);
+    const rides = await rideRepository.findByCustomerAndDriverId(customer.id, driver.id, {
+      ...dateOptions,
+      limit: dateOptions?.limit ?? DEFAULT_QUERY_LIMIT,
+    });
 
     return rides;
   } catch (error) {
@@ -190,7 +202,7 @@ export async function getRidesByCustomerAndDriverId(
   }
 }
 
-export type RideEstimateParams = { customer_id: number; origin: string; destination: string };
+export type RideEstimateParams = { customer_id: number; origin: string; destination: string; limit?: number };
 export type RideConfirmParams = {
   customer_id: number;
   origin: string;

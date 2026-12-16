@@ -14,6 +14,14 @@ const rideRouter = Router();
  *     tags: [Rides]
  *     security:
  *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 10
+ *         description: Maximum number of driver options to return (defaults to 10)
  *     requestBody:
  *       required: true
  *       content:
@@ -96,6 +104,14 @@ rideRouter.post('/estimate', authenticateToken, validateBody(rideEstimateSchema)
  *     tags: [Rides]
  *     security:
  *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 10
+ *         description: Maximum number of driver options to return (defaults to 10)
  *     requestBody:
  *       required: true
  *       content:
@@ -161,6 +177,13 @@ rideRouter.patch('/confirm', authenticateToken, validateBody(rideConfirmSchema),
  *         schema:
  *           type: string
  *         description: ID of the driver to filter rides by
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 10
+ *         description: Maximum number of rides to return (defaults to 10)
  *     responses:
  *       200:
  *         description: A list of rides

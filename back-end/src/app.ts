@@ -9,8 +9,9 @@ import { swaggerSpecs } from '@/config/swagger';
 
 loadEnv();
 
-import { authenticateToken, handleApplicationErrors } from '@/middlewares';
+import { authenticateToken, handleApplicationErrors, validateQuery } from '@/middlewares';
 import { usersRouter, authenticationRouter, rideRouter } from '@/routers';
+import { queryLimitSchema } from '@/schemas';
 
 const app = express();
 app
@@ -18,10 +19,10 @@ app
   .use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpecs))
   .use(cors())
   .use(express.json())
-  .get('/health', (req: express.Request, res: express.Response) => res.send('OK!'))
-  .use('/users', usersRouter)
-  .use('/auth', authenticationRouter)
-  .use('/ride', authenticateToken, rideRouter)
+  .get('/health', validateQuery(queryLimitSchema), (req: express.Request, res: express.Response) => res.send('OK!'))
+  .use('/users', validateQuery(queryLimitSchema), usersRouter)
+  .use('/auth', validateQuery(queryLimitSchema), authenticationRouter)
+  .use('/ride', authenticateToken, validateQuery(queryLimitSchema), rideRouter)
   .use(handleApplicationErrors);
 
 export function init(): Promise<Express> {

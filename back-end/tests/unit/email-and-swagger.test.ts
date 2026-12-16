@@ -91,4 +91,34 @@ describe('swaggerSpecs', () => {
     expect(specs.paths?.['/ride/confirm']).toBeDefined();
     expect(specs.paths?.['/ride']).toBeDefined();
   });
+
+  it('documents the limit query parameter with default 10 on ride query endpoints', () => {
+    type SwaggerParam = { name: string; in: string; schema?: { default?: number; minimum?: number } };
+    const specs = swaggerSpecs as {
+      paths?: Record<string, Record<string, { parameters?: SwaggerParam[] }>>;
+    };
+
+    const getRideParams = specs.paths?.['/ride']?.get?.parameters || [];
+    const estimateParams = specs.paths?.['/ride/estimate']?.post?.parameters || [];
+
+    expect(getRideParams).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: 'limit',
+          in: 'query',
+          schema: expect.objectContaining({ default: 10, minimum: 1 }),
+        }),
+      ]),
+    );
+
+    expect(estimateParams).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: 'limit',
+          in: 'query',
+          schema: expect.objectContaining({ default: 10, minimum: 1 }),
+        }),
+      ]),
+    );
+  });
 });
