@@ -13,6 +13,8 @@ model Customer {
     updatedAt DateTime  @updatedAt
     rides     Ride[]
     Session   Session[]
+
+    @@index([token])
 }
 
 model Session {
@@ -21,6 +23,9 @@ model Session {
     customer   Customer @relation(fields: [customerId], references: [id])
     token      String
     createdAt  DateTime @default(now())
+
+    @@index([token])
+    @@index([customerId])
 }
 
 model Driver {
@@ -30,9 +35,12 @@ model Driver {
     vehicle           String
     pricePerKmInCents Int
     minKm             Int
+    version           Int      @default(0)
     createdAt         DateTime @default(now())
     updatedAt         DateTime @updatedAt
     rides             Ride[]
+
+    @@index([minKm])
 }
 
 model Review {
@@ -43,6 +51,8 @@ model Review {
     comment   String
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
+
+    @@index([rideId])
 }
 
 model Origin {
@@ -67,12 +77,17 @@ model Ride {
     origin        Origin      @relation(fields: [originId], references: [id])
     destinationId Int
     destination   Destination @relation(fields: [destinationId], references: [id])
-    distanceInKm  Int
-    durationInSec Int
-    valueInCents  Int
-    createdAt     DateTime    @default(now())
+    distanceInKm   Int
+    durationInSec  Int
+    valueInCents   Int
+    idempotencyKey String?     @unique
+    createdAt      DateTime    @default(now())
     updatedAt     DateTime    @updatedAt
     review        Review[]
+
+    @@index([customerId, createdAt])
+    @@index([customerId, driverId, createdAt])
+    @@index([driverId])
 }
 
 generator client {

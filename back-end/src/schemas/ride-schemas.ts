@@ -13,4 +13,5 @@ export const rideConfirmSchema = Joi.object<RideConfirmParams>({
   duration: Joi.number().required(),
   driver: { id: Joi.number().required(), name: Joi.string().required() },
   value: Joi.number().required(),
+  idempotencyKey: Joi.string().max(128).optional(),
 });

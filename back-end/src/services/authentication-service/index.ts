@@ -92,7 +92,8 @@ async function resetPassword(params: ResetPasswordParams): Promise<void> {
   const user = await userRepository.findByToken(token);
   if (!user) throw invalidCredentialsError();
 
-  const hashedPassword = await bcrypt.hash(password, 12);
+  const bcryptRounds = Number(process.env.BCRYPT_ROUNDS) || 10;
+  const hashedPassword = await bcrypt.hash(password, bcryptRounds);
 
   await userRepository.update(user.id, {
     password: hashedPassword,

@@ -4,6 +4,10 @@ import * as jwt from 'jsonwebtoken';
 
 import { unauthorizedError } from '@/errors';
 import { prisma } from '@/config';
+import cacheService from '@/services/cache-service';
+import { isDatabaseUnavailableError } from '@/utils/resilience';
+
+const SESSION_CACHE_TTL_SEC = 300;
 
 export async function authenticateToken(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   const authHeader = req.header('Authorization');
@@ -15,17 +19,35 @@ export async function authenticateToken(req: AuthenticatedRequest, res: Response
   try {
     const { userId } = jwt.verify(token, process.env.JWT_SECRET) as JWTPayload;
 
-    const session = await prisma.session.findFirst({
-      where: {
-        token,
-      },
-    });
-    if (!session) return generateUnauthorizedResponse(res);
+    const sessionCacheKey = `session:${cacheService.hashKeyPart(token)}`;
+    const cachedCustomerId = await cacheService.cacheGetRaw(sessionCacheKey);
+
+    if (cachedCustomerId === null) {
+      const session = await prisma.session.findFirst({
+        where: {
+          token,
+        },
+        select: {
+          id: true,
+          customerId: true,
+        },
+      });
+      if (!session) return generateUnauthorizedResponse(res);
+
+      await cacheService.cacheSetRaw(sessionCacheKey, String(session.customerId), SESSION_CACHE_TTL_SEC);
+    }
 
     req.userId = userId;
 
     return next();
   } catch (err) {
+    if (isDatabaseUnavailableError(err)) {
+      res.setHeader('Retry-After', '5');
+      return res.status(httpStatus.SERVICE_UNAVAILABLE).send({
+        error: 'ServiceUnavailable',
+        message: 'Database temporarily unavailable. Please retry shortly.',
+      });
+    }
     return generateUnauthorizedResponse(res);
   }
 }

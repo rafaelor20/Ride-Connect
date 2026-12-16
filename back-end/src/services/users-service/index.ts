@@ -9,12 +9,20 @@ export async function createUser({ name, email, password }: CreateCustomerParams
 
   await validateCreateUserParamsOrFail({ name, email, password });
 
-  const hashedPassword = await bcrypt.hash(password, 12);
-  return userRepository.create({
-    name,
-    email,
-    password: hashedPassword,
-  });
+  const bcryptRounds = Number(process.env.BCRYPT_ROUNDS) || 10;
+  const hashedPassword = await bcrypt.hash(password, bcryptRounds);
+  try {
+    return await userRepository.create({
+      name,
+      email,
+      password: hashedPassword,
+    });
+  } catch (error) {
+    if (error && typeof error === 'object' && (error as { code?: string }).code === 'P2002') {
+      throw duplicatedEmailError();
+    }
+    throw error;
+  }
 }
 
 async function validateUniqueEmailOrFail(email: string) {
